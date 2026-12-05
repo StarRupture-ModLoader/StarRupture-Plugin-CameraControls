@@ -49,7 +49,9 @@ namespace CameraControls::Safeguard
 		// A release that found no body to put back; VerifyRestore finishes it.
 		bool         g_releasePending = false;
 		SDK::FVector g_stashLocation{};
-		SDK::AActor* g_habitat = nullptr;
+		// The world can destroy the shelter on its own, so every use goes through
+		// Get().
+		ObjectRef<SDK::AActor> g_habitat;
 		// The body Engage stashed. After a death and respawn the local character
 		// is a different one, which must be left where the game put it.
 		ObjectRef<SDK::ACharacter> g_stashedBody;
@@ -174,13 +176,13 @@ namespace CameraControls::Safeguard
 				SDK::UGameplayStatics::FinishSpawningActor(
 					spawned, transform, SDK::ESpawnActorScaleMethod::MultiplyWithRoot);
 
-				g_habitat = spawned;
+				g_habitat.Set(spawned);
 				LOG_INFO("Safeguard: habitat shelter spawned");
 			}
 			catch (...)
 			{
 				LOG_WARN("Safeguard: habitat spawn threw -- riding without a shelter");
-				g_habitat = nullptr;
+				g_habitat.Reset();
 			}
 		}
 	}
@@ -196,7 +198,7 @@ namespace CameraControls::Safeguard
 	{
 		g_engaged        = false;
 		g_releasePending = false;
-		g_habitat        = nullptr;
+		g_habitat.Reset();
 		g_stashedBody.Reset();
 		g_snapshot       = Snapshot{};
 		g_restoreRetries = 0;
@@ -279,7 +281,7 @@ namespace CameraControls::Safeguard
 			LOG_INFO("Safeguard: stashed at %.0f,%.0f,%.0f (from %.0f,%.0f,%.0f)%s",
 			         g_stashLocation.X, g_stashLocation.Y, g_stashLocation.Z,
 			         g_snapshot.location.X, g_snapshot.location.Y, g_snapshot.location.Z,
-			         g_habitat ? " inside a habitat" : " with no shelter");
+			         g_habitat.Get() ? " inside a habitat" : " with no shelter");
 			return true;
 		}
 		catch (const std::exception& e)
@@ -369,7 +371,7 @@ namespace CameraControls::Safeguard
 		// anything cleared the engaged flag while the editor was open, keying
 		// on it would silently skip the restore and leave the player stranded
 		// wherever the camera happened to be, frozen in stasis.
-		if (!g_snapshot.valid && !g_habitat)
+		if (!g_snapshot.valid && !g_habitat.Get())
 		{
 			g_engaged = false;
 			return;
@@ -520,10 +522,10 @@ namespace CameraControls::Safeguard
 
 		try
 		{
-			if (g_habitat)
+			if (SDK::AActor* habitat = g_habitat.Get())
 			{
-				LOG_DEBUG("Safeguard: destroying the habitat at %p", static_cast<void*>(g_habitat));
-				g_habitat->K2_DestroyActor();
+				LOG_DEBUG("Safeguard: destroying the habitat at %p", static_cast<void*>(habitat));
+				habitat->K2_DestroyActor();
 			}
 		}
 		catch (...)

@@ -17,8 +17,10 @@ namespace CameraControls::Rig
 {
 	namespace
 	{
-		SDK::ACameraActor* g_camera = nullptr;
-		bool               g_active = false;
+		// The engine can destroy the actor on any tick, so every use goes through
+		// Get(), on the game thread.
+		ObjectRef<SDK::ACameraActor> g_camera;
+		bool                         g_active = false;
 
 		// Survive ForgetWorldState so Deactivate can still restore the view
 		// after it has dropped the camera pointer.
@@ -273,12 +275,12 @@ namespace CameraControls::Rig
 		// contexts and the pawn are going away together.
 		void DropCameraPointers()
 		{
-			g_camera = nullptr;
+			g_camera.Reset();
 			g_active = false;
 		}
 	}
 
-	bool IsActive() { return g_active && g_camera != nullptr; }
+	bool IsActive() { return g_active; }
 
 	void ForgetWorldState()
 	{
@@ -468,7 +470,8 @@ namespace CameraControls::Rig
 			SDK::UGameplayStatics::FinishSpawningActor(
 				spawned, spawnTransform, SDK::ESpawnActorScaleMethod::MultiplyWithRoot);
 
-			g_camera = static_cast<SDK::ACameraActor*>(spawned);
+			auto* camera = static_cast<SDK::ACameraActor*>(spawned);
+			g_camera.Set(camera);
 			LOG_DEBUG("Rig: camera actor spawned at %p", static_cast<void*>(spawned));
 
 			// ACameraActor ships with aspect-ratio constraint on and a 16:9
@@ -477,14 +480,14 @@ namespace CameraControls::Rig
 			// from the actual view rectangle. On anything that is not exactly
 			// 16:9 that both crops the shot and breaks every world-to-screen
 			// calculation the editor does. We want the viewport's own shape.
-			if (g_camera->CameraComponent)
+			if (camera->CameraComponent)
 			{
 				LOG_DEBUG("Rig: camera component fov %.1f aspect %.3f constrain %d",
-				          g_camera->CameraComponent->FieldOfView,
-				          g_camera->CameraComponent->AspectRatio,
-				          g_camera->CameraComponent->bConstrainAspectRatio ? 1 : 0);
+				          camera->CameraComponent->FieldOfView,
+				          camera->CameraComponent->AspectRatio,
+				          camera->CameraComponent->bConstrainAspectRatio ? 1 : 0);
 
-				g_camera->CameraComponent->bConstrainAspectRatio = 0;
+				camera->CameraComponent->bConstrainAspectRatio = 0;
 			}
 
 			// Remember what the player was looking through so ExitEditor can put
@@ -531,7 +534,7 @@ namespace CameraControls::Rig
 			// Cut, not blend: the editor camera is seeded from the player's own
 			// viewpoint, so a blend would just be a visible nudge to nowhere.
 			pc->SetViewTargetWithBlend(
-				g_camera, 0.0f,
+				camera, 0.0f,
 				SDK::EViewTargetBlendFunction::VTBlend_Linear, 0.0f, false);
 
 			g_active = true;
@@ -568,10 +571,10 @@ namespace CameraControls::Rig
 
 	void Deactivate()
 	{
-		if (!g_active && !g_camera && !g_touchedStreamingSource && !FovOverride::IsEngaged())
+		if (!g_active && !g_camera.Get() && !g_touchedStreamingSource && !FovOverride::IsEngaged())
 			return;
 
-		SDK::ACameraActor* camera = g_camera;
+		const ObjectRef<SDK::ACameraActor> cameraRef = g_camera;
 
 		// Drop our own pointers up front. Whatever happens below, the tick must
 		// never come back to this actor -- and doing it at the end would be
@@ -644,7 +647,7 @@ namespace CameraControls::Rig
 		// Destroy last, and only after the view target is no longer this actor.
 		try
 		{
-			if (camera)
+			if (SDK::ACameraActor* camera = cameraRef.Get())
 				camera->K2_DestroyActor();
 		}
 		catch (...)
@@ -919,13 +922,14 @@ namespace CameraControls::Rig
 
 	void ApplyPose(const CameraPose& pose)
 	{
-		if (!g_camera)
+		SDK::ACameraActor* camera = g_camera.Get();
+		if (!camera)
 			return;
 
 		try
 		{
 			SDK::FHitResult hit{};
-			g_camera->K2_SetActorLocationAndRotation(
+			camera->K2_SetActorLocationAndRotation(
 				ToSDK(pose.location), ToSDK(pose.rotation),
 				/*bSweep=*/false, &hit, /*bTeleport=*/true);
 
@@ -934,18 +938,17 @@ namespace CameraControls::Rig
 			// falls back to if the override ever cannot arm, and it costs one
 			// setter. FovOverride is what actually puts the angle on screen -- see
 			// its header for why this line alone was doing nothing at all.
-			if (g_camera->CameraComponent)
+			if (camera->CameraComponent)
 			{
-				g_camera->CameraComponent->SetFieldOfView(Clamp(pose.fov, 5.0f, 170.0f));
-				ApplyDepthOfField(g_camera->CameraComponent, pose);
+				camera->CameraComponent->SetFieldOfView(Clamp(pose.fov, 5.0f, 170.0f));
+				ApplyDepthOfField(camera->CameraComponent, pose);
 			}
 
 			FovOverride::Apply(pose.fov);
 		}
 		catch (...)
 		{
-			// A pose apply failing usually means the actor was GC'd out from
-			// under us; drop it so the next tick re-activates cleanly. Camera
+			// Drop the camera so the next tick re-activates cleanly. Camera
 			// pointers only -- the input snapshot is still the record of what the
 			// player had, and losing it here would lose the restore with it.
 			LOG_WARN("Rig: ApplyPose threw -- releasing camera actor");
