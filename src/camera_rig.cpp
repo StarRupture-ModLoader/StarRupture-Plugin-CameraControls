@@ -282,6 +282,8 @@ namespace CameraControls::Rig
 
 	bool IsActive() { return g_active; }
 
+	bool CameraLost() { return g_active && !g_camera.Get(); }
+
 	void ForgetWorldState()
 	{
 		DropCameraPointers();
@@ -948,9 +950,10 @@ namespace CameraControls::Rig
 		}
 		catch (...)
 		{
-			// Drop the camera so the next tick re-activates cleanly. Camera
-			// pointers only -- the input snapshot is still the record of what the
-			// player had, and losing it here would lose the restore with it.
+			// Stop driving this camera. Nothing re-activates it: only entering the
+			// editor does. Camera pointers only -- the input snapshot is still the
+			// record of what the player had, and losing it here would lose the
+			// restore with it.
 			LOG_WARN("Rig: ApplyPose threw -- releasing camera actor");
 			DropCameraPointers();
 		}

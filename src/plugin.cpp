@@ -1579,6 +1579,13 @@ namespace
 			return;
 		}
 
+		if (Rig::CameraLost())
+		{
+			LOG_WARN("Tick: the editor camera was destroyed -- closing the editor");
+			ExitEditor(state, now);
+			return;
+		}
+
 		// The body rides with the camera so the Mass subsystem keeps streaming
 		// the world in around wherever the shot actually is -- park it at base
 		// and you fly out to empty terrain.

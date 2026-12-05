@@ -40,6 +40,9 @@ namespace CameraControls::Rig
 
 	bool IsActive();
 
+	// The camera actor was destroyed while the rig was driving it. Game thread only.
+	bool CameraLost();
+
 	// Hands keyboard focus and mouse capture back to the game viewport.
 	//
 	// This is the restore nothing in the plugin was doing, and the reason a
