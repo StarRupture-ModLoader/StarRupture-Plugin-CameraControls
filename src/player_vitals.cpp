@@ -24,6 +24,9 @@ namespace CameraControls::Vitals
 				SDK::APlayerController* pc = SDK::UGameplayStatics::GetPlayerController(world, 0);
 				if (!pc || !pc->Pawn) return nullptr;
 
+				if (!pc->Pawn->IsA(SDK::ACrCharacterPlayerBase::StaticClass()))
+					return nullptr;
+
 				return static_cast<SDK::ACrCharacterPlayerBase*>(pc->Pawn);
 			}
 			catch (...)
