@@ -136,7 +136,7 @@ namespace CameraControls::Rig
 					continue;
 
 				const SDK::FGameplayTag tag = (*bindings)[i].Key();
-				if (tag.TagName.ToString() != wanted)
+				if (_stricmp(tag.TagName.ToString().c_str(), wanted) != 0)
 					continue;
 
 				if (logIt)

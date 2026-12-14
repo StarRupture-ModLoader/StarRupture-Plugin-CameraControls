@@ -97,7 +97,7 @@ namespace
 		try
 		{
 			SDK::UWorld* world = PluginSdkRuntime::GetWorld();
-			g_inChimeraMain = world && world->GetName() == kWorldName;
+			g_inChimeraMain = world && _stricmp(world->GetName().c_str(), kWorldName) == 0;
 		}
 		catch (...)
 		{
@@ -1646,7 +1646,7 @@ namespace
 
 	void OnWorldBeginPlay(SDK::UWorld* /*world*/, const char* worldName)
 	{
-		const bool isGameWorld = worldName && std::strcmp(worldName, kWorldName) == 0;
+		const bool isGameWorld = worldName && _stricmp(worldName, kWorldName) == 0;
 
 		if (isGameWorld)
 		{
@@ -1667,7 +1667,7 @@ namespace
 
 	void OnWorldEndPlay(SDK::UWorld* /*world*/, const char* worldName)
 	{
-		if (!worldName || std::strcmp(worldName, kWorldName) != 0)
+		if (!worldName || _stricmp(worldName, kWorldName) != 0)
 			return;
 
 		g_inChimeraMain = false;
@@ -1841,7 +1841,7 @@ extern "C" {
 			try
 			{
 				SDK::UWorld* world = PluginSdkRuntime::GetWorld();
-				if (world && world->GetName() == kWorldName)
+				if (world && _stricmp(world->GetName().c_str(), kWorldName) == 0)
 				{
 					g_inChimeraMain = true;
 					LOG_INFO("PluginInit: %s already active", kWorldName);
