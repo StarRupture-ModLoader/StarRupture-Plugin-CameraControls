@@ -2,7 +2,9 @@
 // has exactly the declarations it should, and every mode name is one the
 // loader accepts. Plain console program; exit code 0 means every check passed.
 
+#include "../../src/bind_table.h"
 #include "../../src/key_uses.h"
+#include "../../src/plugin_config.h"
 
 #include <cstdio>
 #include <cstring>
@@ -10,6 +12,8 @@
 #include <vector>
 
 using namespace CameraControls::KeyUses;
+using CameraControls::Input::Binds::kBinds;
+using CameraControls::Input::Binds::Action;
 
 namespace
 {
@@ -64,27 +68,44 @@ namespace
 		return out.empty() ? "always" : out;
 	}
 
-	// The binds input_binds.cpp registers by name, in its table order.
-	const char* const kRegistered[] = {
-		"ToggleEditor", "TogglePlayback", "ToggleUI", "ExitPlayback", "DumpProbe",
-		"FlyForward", "FlyBack", "FlyLeft", "FlyRight", "FlyDown", "FlyUp",
-		"FlyBoost", "FlyCrawl", "RollLeft", "RollRight", "FovIn", "FovOut", "ResetRotation",
-		"CaptureKeyframe", "InsertKeyframe", "UpdateKeyframe", "GotoKeyframe",
-		"DeleteKeyframe", "PrevKeyframe", "NextKeyframe", "PlayPause",
-	};
-	constexpr size_t kRegisteredCount = sizeof(kRegistered) / sizeof(kRegistered[0]);
+	constexpr size_t kBindCount = sizeof(kBinds) / sizeof(kBinds[0]);
+
+	// The description the plugin declares for a bind: the setting's own words,
+	// or the probe's fixed text. Null if the bind has neither.
+	const char* DescriptionOf(const char* configKey)
+	{
+		for (const ConfigEntry& entry : CameraControlsConfig::CONFIG_ENTRIES)
+			if (std::strcmp(entry.section, "Keybinds") == 0 && std::strcmp(entry.key, configKey) == 0)
+				return entry.description;
+		return nullptr;
+	}
 }
 
 int main()
 {
-	// One rule per registered bind, and no rule for a bind that does not exist.
-	Check(sizeof(kRules) / sizeof(kRules[0]) == kRegisteredCount, "rule count equals bind count");
-	for (const char* key : kRegistered)
+	// One rule per bind in the real table, and no rule for a bind that is not there.
+	Check(sizeof(kRules) / sizeof(kRules[0]) == kBindCount, "rule count equals bind count");
+	Check(kBindCount >= 1, "bind table is not empty");
+	for (size_t i = 0; i < kBindCount; ++i)
 	{
+		const char* key = kBinds[i].configKey;
 		int found = 0;
 		for (const Rule& rule : kRules)
 			if (std::strcmp(rule.configKey, key) == 0) ++found;
-		Check(found == 1, "exactly one rule", key);
+		Check(found == 1, "exactly one rule per bind", key);
+
+		// Every bind makes at least one declaration with a description.
+		const Rule* rule = FindRule(key);
+		Check(rule && DeclarationCount(*rule) >= 1, "bind has a declaration", key);
+		const char* description = kBinds[i].action == Action::DumpProbe ? kProbeDescription : DescriptionOf(key);
+		Check(description && *description, "bind has a description", key);
+	}
+	for (const Rule& rule : kRules)
+	{
+		bool inTable = false;
+		for (size_t i = 0; i < kBindCount; ++i)
+			if (std::strcmp(kBinds[i].configKey, rule.configKey) == 0) inTable = true;
+		Check(inTable, "rule belongs to a bind", rule.configKey);
 	}
 
 	// Every mode a rule names is a valid, known name.
@@ -110,11 +131,13 @@ int main()
 	Check(ParentOf(kModeEditor) == "camera" && ParentOf(kModePlayback) == "camera", "own modes share a parent");
 	Check(std::strcmp(kModeEditor, kModePlayback) != 0, "own modes differ");
 	Check(IsValidModeName(kLookMode), "mouse look mode valid");
+	Check(IsValidModeName(kModeWorld), "world mode valid");
+	Check(kLookDescription && *kLookDescription && kProbeDescription && *kProbeDescription, "fixed descriptions set");
 
 	// The expected uses of the keys that are not plain editor keys.
 	Check(ModesOf("ToggleEditor") == "world", "F7 toggle editor: world", ModesOf("ToggleEditor").c_str());
 	Check(ModesOf("TogglePlayback") == "camera.editor,camera.playback", "F8 playback: editor and playback", ModesOf("TogglePlayback").c_str());
-	Check(ModesOf("ExitPlayback") == "camera.playback,camera.editor", "Escape: playback and editor", ModesOf("ExitPlayback").c_str());
+	Check(ModesOf("ExitPlayback") == "camera.playback,camera.editor,world", "Escape: playback, editor and the notice in a world", ModesOf("ExitPlayback").c_str());
 	Check(ModesOf("ToggleUI") == "camera.editor", "F9 hide display: editor", ModesOf("ToggleUI").c_str());
 	Check(ModesOf("DumpProbe") == "always", "probe key: always", ModesOf("DumpProbe").c_str());
 	Check(DeclarationCount(*FindRule("TogglePlayback")) == 2, "F8 makes two declarations");
@@ -122,8 +145,9 @@ int main()
 	Check(DeclarationCount(*FindRule("DumpProbe")) == 1, "probe makes one declaration");
 
 	// Everything else is an editor key.
-	for (const char* key : kRegistered)
+	for (size_t i = 0; i < kBindCount; ++i)
 	{
+		const char* key = kBinds[i].configKey;
 		if (!std::strcmp(key, "ToggleEditor") || !std::strcmp(key, "TogglePlayback")
 			|| !std::strcmp(key, "ExitPlayback") || !std::strcmp(key, "DumpProbe"))
 			continue;
