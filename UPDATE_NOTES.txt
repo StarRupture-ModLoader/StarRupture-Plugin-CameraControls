@@ -1,5 +1,6 @@
 - Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, only what needs it turns off until the version map is updated, and ModLoader.log says what.
 - Fixes: dying or respawning with the camera editor open no longer pulls your new body back. Camera, input, HUD and death-guard settings come back after a respawn or world change.
+- Keys page: its When column now shows which camera keys work in the editor and which in playback. Needs Mod Loader 1.29.0 or newer; older loaders just do not show it, and the plugin still needs only 1.23.0.
 - Fixes: a possible crash when the game removed the editor camera or the shelter while the camera editor was open.
 - Fixes: features no longer stop working when the game spells an internal name with different capitals. Its object lookups through the loader's object walker ignore capitals only on Mod Loader 1.29.0 or newer; on older loaders those lookups stay as before.
 - Needs Mod Loader 1.23.0 or newer
