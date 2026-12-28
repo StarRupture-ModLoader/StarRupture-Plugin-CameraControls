@@ -21,6 +21,11 @@ namespace CameraControls::KeyUses
 	constexpr const char* kLabelEditor    = "Camera editor";
 	constexpr const char* kLabelPlayback  = "Camera playback";
 
+	// While one of these is on, the loader holds back every other mod's keys, so
+	// the editor and a take can use any key. The mod's own keys follow their own
+	// modes as before.
+	inline constexpr const char* kFullTakeoverModes[] = { kModeEditor, kModePlayback };
+
 	// The loader's own mode for "in a world".
 	constexpr const char* kModeWorld = "world";
 

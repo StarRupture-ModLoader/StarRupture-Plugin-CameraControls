@@ -69,6 +69,8 @@ All of these are rebindable from the ModLoader's plugin config UI (or `CameraCon
 
 The Keys page in the ModLoader's menu has a When column that shows which camera keys work in the editor and which in playback. It needs ModLoader 1.29.0 or newer; older loaders just don't show it. Rebinding a key from the ModLoader's config page updates the column at once. If you edit the ini by hand, the column follows the new keys the next time the game starts.
 
+While the camera editor or a playback is on, a newer ModLoader holds back every other mod's keys, so the editor can use any key. They work again as soon as you close the editor or the playback ends.
+
 | Key | Action |
 |---|---|
 | `F7` | Enter / leave the editor |

@@ -1775,6 +1775,10 @@ namespace
 		Vitals::ForgetWorldState();
 		Hud::ForgetWorldState();
 		WorldFunc::ForgetWorldState();
+
+		// Both key modes off now, not on the next tick: they hold every other
+		// mod's keys while on. This hook runs on the game thread.
+		SyncKeyModes(true);
 	}
 
 	// Pulls the ini values into the live Options, which the UI then edits for
@@ -1889,6 +1893,13 @@ extern "C" {
 			// on a loader that does not have them.
 			PluginDeclareMode(self->hooks->Input, KeyUses::kModeEditor, KeyUses::kLabelEditor);
 			PluginDeclareMode(self->hooks->Input, KeyUses::kModePlayback, KeyUses::kLabelPlayback);
+			for (const char* mode : KeyUses::kFullTakeoverModes)
+			{
+				PluginDeclareFullTakeover(self->hooks->Input, mode);
+				// Off from the start, so the loader knows the mode and does not
+				// deliver its keys by default.
+				PluginSetMode(self->hooks->Input, mode, false);
+			}
 			Input::DeclareKeyUses(self);
 			if (self->hooks->UI)
 				self->hooks->UI->RegisterOnConfigChanged(self, &OnConfigChanged);

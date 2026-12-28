@@ -130,6 +130,18 @@ int main()
 	Check(IsValidModeName(kModeEditor) && IsValidModeName(kModePlayback), "own modes valid");
 	Check(ParentOf(kModeEditor) == "camera" && ParentOf(kModePlayback) == "camera", "own modes share a parent");
 	Check(std::strcmp(kModeEditor, kModePlayback) != 0, "own modes differ");
+	// Both modes are declared full takeover, and nothing else is.
+	{
+		bool editor = false, playback = false;
+		size_t count = 0;
+		for (const char* mode : kFullTakeoverModes)
+		{
+			++count;
+			editor   = editor   || std::strcmp(mode, kModeEditor) == 0;
+			playback = playback || std::strcmp(mode, kModePlayback) == 0;
+		}
+		Check(count == 2 && editor && playback, "editor and playback are the full takeover modes");
+	}
 	Check(IsValidModeName(kLookMode), "mouse look mode valid");
 	Check(IsValidModeName(kModeWorld), "world mode valid");
 	Check(kLookDescription && *kLookDescription && kProbeDescription && *kProbeDescription, "fixed descriptions set");
