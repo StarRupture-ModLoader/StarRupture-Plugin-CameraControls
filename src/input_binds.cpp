@@ -691,7 +691,7 @@ namespace CameraControls::Input
 		}
 	}
 
-	void DeclareKeyUses(IPluginSelf* self)
+	void DeclareKeyUses(IPluginSelf* self, const char* changedKey, const char* newValue)
 	{
 		if (!self || !self->hooks || !self->hooks->Input)
 			return;
@@ -716,10 +716,11 @@ namespace CameraControls::Input
 				? KeyUses::kProbeDescription : DescriptionOf(def.configKey);
 			const KeyUses::Rule* rule = KeyUses::FindRule(def.configKey);
 
-			// The key as it is set now, not as it was at startup.
+			// The key as it is set now, not as it was at startup. The bind that just
+			// changed takes the callback's value: the setting is not stored yet.
 			char buffer[64] = {};
-			const char* combo = CameraControlsConfig::Config::GetKeybind(
-				def.configKey, def.fallback, buffer, sizeof(buffer));
+			const char* combo = KeyUses::ComboFor(def.configKey, changedKey, newValue,
+				CameraControlsConfig::Config::GetKeybind(def.configKey, def.fallback, buffer, sizeof(buffer)));
 
 			if (!rule)
 			{

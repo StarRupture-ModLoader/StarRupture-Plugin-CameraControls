@@ -1848,11 +1848,11 @@ extern "C" {
 		CameraControlsFields::Resolve(self, scanner);
 	}
 
-	static void OnConfigChanged(const char* section, const char* /*key*/, const char* /*newValue*/)
+	static void OnConfigChanged(const char* section, const char* key, const char* newValue)
 	{
 		// A rebind does not tell the loader what the plugin declared: say it again.
 		if (section && _stricmp(section, "Keybinds") == 0 && g_self)
-			Input::DeclareKeyUses(g_self);
+			Input::DeclareKeyUses(g_self, key, newValue);
 	}
 
 	__declspec(dllexport) bool PluginInit(IPluginSelf* self)

@@ -89,6 +89,17 @@ namespace CameraControls::KeyUses
 		return nullptr;
 	}
 
+	// The key to declare for a bind. A config callback runs before the loader
+	// has stored the new value, so for the bind that changed the callback's own
+	// newValue wins; every other bind reads from the settings.
+	inline const char* ComboFor(const char* configKey, const char* changedKey,
+	                            const char* newValue, const char* fromSettings)
+	{
+		if (changedKey && newValue && *newValue && std::strcmp(configKey, changedKey) == 0)
+			return newValue;
+		return fromSettings;
+	}
+
 	// How many declarations a rule makes: one per mode, or one with no mode.
 	inline size_t DeclarationCount(const Rule& rule)
 	{

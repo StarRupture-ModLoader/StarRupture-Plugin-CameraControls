@@ -154,6 +154,13 @@ int main()
 		Check(ModesOf(key) == "camera.editor", "editor key", key);
 	}
 
+	// A config callback fires before the value is stored: the changed bind takes
+	// newValue, every other bind keeps what the settings say.
+	Check(std::strcmp(ComboFor("FlyUp", "FlyUp", "Ctrl+E", "E"), "Ctrl+E") == 0, "changed bind uses newValue");
+	Check(std::strcmp(ComboFor("FlyDown", "FlyUp", "Ctrl+E", "Q"), "Q") == 0, "other bind reads the settings");
+	Check(std::strcmp(ComboFor("FlyUp", "FlyUp", "", "E"), "E") == 0, "empty newValue falls back to the settings");
+	Check(std::strcmp(ComboFor("FlyUp", nullptr, nullptr, "E"), "E") == 0, "no change info reads the settings");
+
 	std::printf("%d checks, %d failed\n", g_checks, g_failed);
 	return g_failed == 0 ? 0 : 1;
 }

@@ -24,7 +24,9 @@ namespace CameraControls::Input
 	// with the mode each works in (the Keys page "When" column). Replaces what
 	// it declared before, so call it again whenever a key setting changes. A
 	// loader older than 85 does nothing. Safe from any thread.
-	void DeclareKeyUses(IPluginSelf* self);
+	// From a config callback pass its key and newValue: the loader has not
+	// stored the new value yet, so that one bind takes it from there.
+	void DeclareKeyUses(IPluginSelf* self, const char* changedKey = nullptr, const char* newValue = nullptr);
 
 	// Reads the mouse while the look button is held, converts it into the
 	// yaw/pitch deltas the fly camera consumes, and re-centres the cursor so it
