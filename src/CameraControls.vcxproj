@@ -184,6 +184,7 @@
     <ClInclude Include="world_draw.h" />
     <ClInclude Include="world_func.h" />
     <ClInclude Include="input_binds.h" />
+    <ClInclude Include="key_uses.h" />
     <ClInclude Include="ui_theme.h" />
     <ClInclude Include="ui_editor.h" />
     <ClInclude Include="ui_timeline.h" />

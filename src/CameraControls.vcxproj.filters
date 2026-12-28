@@ -87,6 +87,9 @@
     <ClInclude Include="input_binds.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="key_uses.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="ui_theme.h">
       <Filter>UI</Filter>
     </ClInclude>

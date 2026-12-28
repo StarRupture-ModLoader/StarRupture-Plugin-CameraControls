@@ -11,6 +11,7 @@
 #include "fov_override.h"
 #include "hud_visibility.h"
 #include "input_binds.h"
+#include "key_uses.h"
 #include "player_safeguard.h"
 #include "player_vitals.h"
 #include "project_io.h"
@@ -49,6 +50,8 @@ IPluginSelf* GetSelf() { return g_self; }
 #else
 #define PLUGIN_TARGET_THIS PLUGIN_TARGET_CLIENT
 #endif
+
+PLUGIN_EXPORT_HOST_INFO()
 
 static PluginInfo s_pluginInfo = {
 	"CameraControls",
@@ -1484,7 +1487,62 @@ namespace
 		PumpRestores();
 	}
 
+	// The key modes the loader is told about: camera.editor while the editor is
+	// open (including a take, which is Playback), camera.playback during a take.
+	// The only place they change is here, from the game-thread tick, after the
+	// tick has settled state.mode. A mode the editor left on is switched off at
+	// shutdown and by the loader on unload.
+	bool g_modeEditorOn   = false;
+	bool g_modePlaybackOn = false;
+
+	void SyncKeyModes(bool forceOff)
+	{
+		if (!g_self || !g_self->hooks || !g_self->hooks->Input)
+			return;
+
+		Mode mode = Mode::Off;
+		if (!forceOff)
+		{
+			auto lock = Lock();
+			mode = Get().mode;
+		}
+
+		const bool wantEditor   = mode == Mode::Editor;
+		const bool wantPlayback = mode == Mode::Playback;
+		const IPluginInputEvents* input = g_self->hooks->Input;
+
+		// Off first, so two siblings are never on together.
+		if (g_modeEditorOn && !wantEditor)
+		{
+			PluginSetMode(input, KeyUses::kModeEditor, false);
+			g_modeEditorOn = false;
+		}
+		if (g_modePlaybackOn && !wantPlayback)
+		{
+			PluginSetMode(input, KeyUses::kModePlayback, false);
+			g_modePlaybackOn = false;
+		}
+		if (wantEditor && !g_modeEditorOn)
+		{
+			PluginSetMode(input, KeyUses::kModeEditor, true);
+			g_modeEditorOn = true;
+		}
+		if (wantPlayback && !g_modePlaybackOn)
+		{
+			PluginSetMode(input, KeyUses::kModePlayback, true);
+			g_modePlaybackOn = true;
+		}
+	}
+
+	void OnEngineTickBody(float deltaSeconds);
+
 	void OnEngineTick(float deltaSeconds)
+	{
+		OnEngineTickBody(deltaSeconds);
+		SyncKeyModes(false);
+	}
+
+	void OnEngineTickBody(float deltaSeconds)
 	{
 		// Learn which OS thread the engine considers its game thread, so
 		// PluginShutdown can tell whether it is allowed to touch a UObject.
@@ -1790,6 +1848,13 @@ extern "C" {
 		CameraControlsFields::Resolve(self, scanner);
 	}
 
+	static void OnConfigChanged(const char* section, const char* /*key*/, const char* /*newValue*/)
+	{
+		// A rebind does not tell the loader what the plugin declared: say it again.
+		if (section && _stricmp(section, "Keybinds") == 0 && g_self)
+			Input::DeclareKeyUses(g_self);
+	}
+
 	__declspec(dllexport) bool PluginInit(IPluginSelf* self)
 	{
 		// First, before any early return: off its game build the loader refuses
@@ -1819,6 +1884,14 @@ extern "C" {
 
 			UI::Overlay::CacheKeybindNames();
 			Input::Register(self);
+
+			// Key modes: declared once, switched from the tick. Both calls do nothing
+			// on a loader that does not have them.
+			PluginDeclareMode(self->hooks->Input, KeyUses::kModeEditor, KeyUses::kLabelEditor);
+			PluginDeclareMode(self->hooks->Input, KeyUses::kModePlayback, KeyUses::kLabelPlayback);
+			Input::DeclareKeyUses(self);
+			if (self->hooks->UI)
+				self->hooks->UI->RegisterOnConfigChanged(self, &OnConfigChanged);
 			UI::Editor::Register(self);
 
 			if (self->hooks && self->hooks->World)
@@ -1936,6 +2009,15 @@ extern "C" {
 
 		TryStep("unregister widgets", [] { UI::Editor::Unregister(g_self); });
 		TryStep("unregister keybinds", [] { Input::Unregister(g_self); });
+		TryStep("unregister config callback", []
+		{
+			if (g_self && g_self->hooks && g_self->hooks->UI)
+				g_self->hooks->UI->UnregisterOnConfigChanged(g_self, &OnConfigChanged);
+		});
+		// SetMode is a game-thread call. Off it, the loader clears a mode left on
+		// when it unloads the plugin.
+		if (OnGameThread())
+			TryStep("switch key modes off", [] { SyncKeyModes(true); });
 
 		// ------------------------------------------------------------------
 		// Whatever is left that is safe from any thread. The input token is a

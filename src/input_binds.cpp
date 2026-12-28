@@ -3,6 +3,7 @@
 #include "plugin_config.h"
 #include "plugin_helpers.h"
 #include "cameracontrols_fields.h"
+#include "key_uses.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -10,6 +11,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -736,6 +738,71 @@ namespace CameraControls::Input
 		input->RegisterKeybind(EModKey::RightMouseButton, EModKeyEvent::Released, &OnLookButton);
 
 		LOG_INFO("Input: registered %d keybinds", kBindCount);
+	}
+
+	namespace
+	{
+		const char* DescriptionOf(const char* configKey)
+		{
+			for (const ConfigEntry& entry : CameraControlsConfig::CONFIG_ENTRIES)
+				if (std::strcmp(entry.section, "Keybinds") == 0 && std::strcmp(entry.key, configKey) == 0)
+					return entry.description;
+			return nullptr;
+		}
+
+		void Declare(const IPluginInputEvents* input, const char* combo, const char* description, const char* mode)
+		{
+			if (!combo || !*combo || !description)
+				return;
+			PluginDeclareKeyUse(input, combo, description, mode);
+		}
+	}
+
+	void DeclareKeyUses(IPluginSelf* self)
+	{
+		if (!self || !self->hooks || !self->hooks->Input)
+			return;
+
+		const IPluginInputEvents* input = self->hooks->Input;
+
+		// Clear and declare as one step: a config callback and PluginInit must
+		// not interleave their halves.
+		static std::mutex s_declareMutex;
+		std::lock_guard<std::mutex> guard(s_declareMutex);
+
+		if (PluginClearDeclaredKeyUseFunc clear = PluginOptClearDeclaredKeyUse(input))
+		{
+			clear();
+			PluginKeyModesAfterCall();
+		}
+
+		for (int i = 0; i < kBindCount; ++i)
+		{
+			const BindDef& def = kBinds[i];
+			const char* description = def.action == Action::DumpProbe
+				? KeyUses::kProbeDescription : DescriptionOf(def.configKey);
+			const KeyUses::Rule* rule = KeyUses::FindRule(def.configKey);
+
+			// The key as it is set now, not as it was at startup.
+			char buffer[64] = {};
+			const char* combo = CameraControlsConfig::Config::GetKeybind(
+				def.configKey, def.fallback, buffer, sizeof(buffer));
+
+			if (!rule)
+			{
+				LOG_WARN("Input: no key mode listed for '%s' -- declared as always", def.configKey);
+				Declare(input, combo, description, nullptr);
+				continue;
+			}
+
+			if (!rule->modes[0])
+				Declare(input, combo, description, nullptr);
+			for (const char* mode : rule->modes)
+				if (mode)
+					Declare(input, combo, description, mode);
+		}
+
+		Declare(input, KeyUses::kLookCombo, KeyUses::kLookDescription, KeyUses::kLookMode);
 	}
 
 	void Unregister(IPluginSelf* self)

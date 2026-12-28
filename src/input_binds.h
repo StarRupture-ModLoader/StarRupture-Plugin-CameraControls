@@ -20,6 +20,12 @@ namespace CameraControls::Input
 	void Register(IPluginSelf* self);
 	void Unregister(IPluginSelf* self);
 
+	// Tells the loader every key this plugin reads, from the current settings,
+	// with the mode each works in (the Keys page "When" column). Replaces what
+	// it declared before, so call it again whenever a key setting changes. A
+	// loader older than 85 does nothing. Safe from any thread.
+	void DeclareKeyUses(IPluginSelf* self);
+
 	// Reads the mouse while the look button is held, converts it into the
 	// yaw/pitch deltas the fly camera consumes, and re-centres the cursor so it
 	// cannot wander off the window mid-shot.
