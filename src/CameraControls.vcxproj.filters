@@ -84,6 +84,9 @@
     <ClInclude Include="world_func.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="bind_table.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="input_binds.h">
       <Filter>Game</Filter>
     </ClInclude>

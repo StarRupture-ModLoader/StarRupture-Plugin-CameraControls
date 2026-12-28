@@ -24,46 +24,53 @@ namespace CameraControls::KeyUses
 	// The loader's own mode for "in a world".
 	constexpr const char* kModeWorld = "world";
 
-	constexpr size_t kMaxModesPerKey = 2;
+	constexpr size_t kMaxModesPerKey = 3;
 
 	struct Rule
 	{
 		const char* configKey;
 		const char* modes[kMaxModesPerKey];   // null-terminated; modes[0] null: always
+		// Text for the use in the same slot of modes when it is not the
+		// setting's own words (null: the setting's description).
+		const char* modeText[kMaxModesPerKey];
 	};
+
+	// Escape also answers the pre-open notice. The notice only appears when
+	// F7 is pressed, which needs a world, so that use is declared in "world".
+	constexpr const char* kNoticeDismissText = "Dismiss the pre-open notice";
 
 	inline constexpr Rule kRules[] = {
 		// Mode keys
-		{ "ToggleEditor",    { kModeWorld,    nullptr } },   // entering needs a world
-		{ "TogglePlayback",  { kModeEditor,   kModePlayback } },
-		{ "ToggleUI",        { kModeEditor,   nullptr } },
-		{ "ExitPlayback",    { kModePlayback, kModeEditor } },
-		{ "DumpProbe",       { nullptr,       nullptr } },   // works in every state
+		{ "ToggleEditor",    { kModeWorld,    nullptr, nullptr } },   // entering needs a world
+		{ "TogglePlayback",  { kModeEditor,   kModePlayback, nullptr } },
+		{ "ToggleUI",        { kModeEditor,   nullptr, nullptr } },
+		{ "ExitPlayback",    { kModePlayback, kModeEditor, kModeWorld }, { nullptr, nullptr, kNoticeDismissText } },
+		{ "DumpProbe",       { nullptr,       nullptr, nullptr } },   // works in every state
 
 		// Flying
-		{ "FlyForward",      { kModeEditor, nullptr } },
-		{ "FlyBack",         { kModeEditor, nullptr } },
-		{ "FlyLeft",         { kModeEditor, nullptr } },
-		{ "FlyRight",        { kModeEditor, nullptr } },
-		{ "FlyDown",         { kModeEditor, nullptr } },
-		{ "FlyUp",           { kModeEditor, nullptr } },
-		{ "FlyBoost",        { kModeEditor, nullptr } },
-		{ "FlyCrawl",        { kModeEditor, nullptr } },
-		{ "RollLeft",        { kModeEditor, nullptr } },
-		{ "RollRight",       { kModeEditor, nullptr } },
-		{ "FovIn",           { kModeEditor, nullptr } },
-		{ "FovOut",          { kModeEditor, nullptr } },
-		{ "ResetRotation",   { kModeEditor, nullptr } },
+		{ "FlyForward",      { kModeEditor, nullptr, nullptr } },
+		{ "FlyBack",         { kModeEditor, nullptr, nullptr } },
+		{ "FlyLeft",         { kModeEditor, nullptr, nullptr } },
+		{ "FlyRight",        { kModeEditor, nullptr, nullptr } },
+		{ "FlyDown",         { kModeEditor, nullptr, nullptr } },
+		{ "FlyUp",           { kModeEditor, nullptr, nullptr } },
+		{ "FlyBoost",        { kModeEditor, nullptr, nullptr } },
+		{ "FlyCrawl",        { kModeEditor, nullptr, nullptr } },
+		{ "RollLeft",        { kModeEditor, nullptr, nullptr } },
+		{ "RollRight",       { kModeEditor, nullptr, nullptr } },
+		{ "FovIn",           { kModeEditor, nullptr, nullptr } },
+		{ "FovOut",          { kModeEditor, nullptr, nullptr } },
+		{ "ResetRotation",   { kModeEditor, nullptr, nullptr } },
 
 		// Editing
-		{ "CaptureKeyframe", { kModeEditor, nullptr } },
-		{ "InsertKeyframe",  { kModeEditor, nullptr } },
-		{ "UpdateKeyframe",  { kModeEditor, nullptr } },
-		{ "GotoKeyframe",    { kModeEditor, nullptr } },
-		{ "DeleteKeyframe",  { kModeEditor, nullptr } },
-		{ "PrevKeyframe",    { kModeEditor, nullptr } },
-		{ "NextKeyframe",    { kModeEditor, nullptr } },
-		{ "PlayPause",       { kModeEditor, nullptr } },
+		{ "CaptureKeyframe", { kModeEditor, nullptr, nullptr } },
+		{ "InsertKeyframe",  { kModeEditor, nullptr, nullptr } },
+		{ "UpdateKeyframe",  { kModeEditor, nullptr, nullptr } },
+		{ "GotoKeyframe",    { kModeEditor, nullptr, nullptr } },
+		{ "DeleteKeyframe",  { kModeEditor, nullptr, nullptr } },
+		{ "PrevKeyframe",    { kModeEditor, nullptr, nullptr } },
+		{ "NextKeyframe",    { kModeEditor, nullptr, nullptr } },
+		{ "PlayPause",       { kModeEditor, nullptr, nullptr } },
 	};
 
 	// Mouse look is not a setting: the right button, fixed, editor only.
@@ -85,6 +92,9 @@ namespace CameraControls::KeyUses
 	// How many declarations a rule makes: one per mode, or one with no mode.
 	inline size_t DeclarationCount(const Rule& rule)
 	{
-		return rule.modes[0] ? (rule.modes[1] ? 2u : 1u) : 1u;
+		size_t count = 0;
+		while (count < kMaxModesPerKey && rule.modes[count])
+			++count;
+		return count ? count : 1u;
 	}
 }

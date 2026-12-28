@@ -183,6 +183,7 @@
     <ClInclude Include="hud_visibility.h" />
     <ClInclude Include="world_draw.h" />
     <ClInclude Include="world_func.h" />
+    <ClInclude Include="bind_table.h" />
     <ClInclude Include="input_binds.h" />
     <ClInclude Include="key_uses.h" />
     <ClInclude Include="ui_theme.h" />
