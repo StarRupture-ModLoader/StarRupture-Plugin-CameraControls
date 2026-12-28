@@ -4,3 +4,4 @@
 - Fixes: a possible crash when the game removed the editor camera or the shelter while the camera editor was open.
 - Fixes: features no longer stop working when the game spells an internal name with different capitals. Its object lookups through the loader's object walker ignore capitals only on Mod Loader 1.29.0 or newer; on older loaders those lookups stay as before.
 - Needs Mod Loader 1.23.0 or newer
+- Keys: while the camera editor or a playback is on, a newer Mod Loader holds back every other mod's keys, so the editor can use any key. They work again as soon as the editor closes or the playback ends. Older loaders hold nothing back.
